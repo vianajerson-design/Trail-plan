@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Plano Trail Run — Jerson Viana</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, 'Inter', sans-serif; background: #0F1117; color: #fff; min-height: 100vh; }
+    #app { max-width: 480px; margin: 0 auto; padding-bottom: 48px; }
+    button { font-family: inherit; cursor: pointer; }
+  </style>
+</head>
+<body>
+<div id="app"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<script type="text/babel">
+const { useState, useEffect } = React;
+const STORAGE_KEY = "trail_plan_v3";
+
+const plan = [
+  { week:1, label:"Ativação", phase:"base", sessions:[
+    { id:"1t", day:"Terça", date:"23/06", type:"Rua", title:"Treino de Subida", distance:5, elevation:94, pace:"6'52\"", icon:"⛰️", color:"#10B981", done_auto:true,
+      description:"✅ Treino já realizado! Corrida de subida ao entardecer — 5km com 94m de elevação, excelente para ativar a musculatura específica de trail.",
+      steps:[{label:"Resultado",detail:"5km · 94m D+ · Cadência 85spm · 436 kcal"},{label:"Pace médio",detail:"6'52\"/km"},{label:"Esforço",detail:"68 de relative effort — bom volume de subida para ativação"}]},
+    { id:"1s", day:"Sábado", date:"27/06", type:"Trail", title:"Trail Longo", distance:10, elevation:250, pace:"7'00\"", icon:"⛰️", color:"#10B981",
+      description:"Primeiro trail longo do plano. Foco em economia de energia nas subidas, passos curtos e cadência alta.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada"},{label:"Trail",detail:"9km com 250m D+, pace tranquilo"},{label:"Subidas",detail:"Passos curtos, cadência alta ~85spm"}]},
+  ]},
+  { week:2, label:"Construção", phase:"base", sessions:[
+    { id:"2t", day:"Terça", date:"30/06", type:"Rua", title:"Intervalos 400m", distance:6, elevation:0, pace:"5'30\"", icon:"⚡", color:"#F59E0B",
+      description:"Intervalos para desenvolver velocidade e capacidade aeróbica.",
+      steps:[{label:"Aquecimento",detail:"1.5km leve"},{label:"Intervalos",detail:"6x400m pace 5k, 90s descanso"},{label:"Desaquecimento",detail:"1km leve + alongamento"}]},
+    { id:"2s", day:"Sábado", date:"04/07", type:"Trail", title:"Trail Longo", distance:11, elevation:320, pace:"7'15\"", icon:"⛰️", color:"#10B981",
+      description:"Volume crescente. Pratique caminhar nas subidas mais íngremes para poupar energia.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada"},{label:"Trail",detail:"10km com 320m D+"},{label:"Descidas",detail:"Controle, passos curtos, tronco inclinado"}]},
+  ]},
+  { week:3, label:"Intensidade", phase:"base", sessions:[
+    { id:"3t", day:"Terça", date:"07/07", type:"Rua", title:"Fartlek", distance:7, elevation:0, pace:"6'00\"", icon:"🔥", color:"#EF4444",
+      description:"Variações de ritmo para simular mudanças de terreno. Útil para preparar o corpo para os sobe-e-desce do trail.",
+      steps:[{label:"Aquecimento",detail:"1.5km leve"},{label:"Fartlek",detail:"5km: 2min rápido / 2min leve"},{label:"Desaquecimento",detail:"500m leve + alongamento"}]},
+    { id:"3s", day:"Sábado", date:"11/07", type:"Trail", title:"Trail Longo", distance:12, elevation:400, pace:"7'20\"", icon:"⛰️", color:"#10B981",
+      description:"Simule o terreno da prova. Comece a testar sua nutrição e hidratação.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada"},{label:"Trail",detail:"11km com 400m D+"},{label:"Nutrição",detail:"Gel ou tâmaras no km 6 — teste agora"}]},
+  ]},
+  { week:4, label:"Volume", phase:"build", sessions:[
+    { id:"4t", day:"Terça", date:"14/07", type:"Rua", title:"Tempo Run", distance:8, elevation:0, pace:"5'50\"", icon:"💪", color:"#8B5CF6",
+      description:"Ritmo moderado-forte sustentado. Desenvolve o limiar anaeróbico — essencial para manter pace em subidas longas.",
+      steps:[{label:"Aquecimento",detail:"1.5km leve"},{label:"Tempo",detail:"5km a ~6'/km, desconfortável mas controlado"},{label:"Desaquecimento",detail:"1.5km leve + alongamento"}]},
+    { id:"4s", day:"Sábado", date:"18/07", type:"Trail", title:"Trail Longo", distance:13, elevation:520, pace:"7'30\"", icon:"⛰️", color:"#10B981",
+      description:"Trail mais longo até agora. Foco em eficiência e manter ritmo sustentável do início ao fim.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada"},{label:"Trail",detail:"12km com 520m D+"},{label:"Nutrição",detail:"Gel a cada 40min a partir do km 5"}]},
+  ]},
+  { week:5, label:"Pico I", phase:"peak", sessions:[
+    { id:"5t", day:"Terça", date:"21/07", type:"Rua", title:"Intervalos 800m", distance:8, elevation:0, pace:"5'40\"", icon:"⚡", color:"#F59E0B",
+      description:"Intervalos mais longos para fortalecer a base aeróbica e resistência de velocidade.",
+      steps:[{label:"Aquecimento",detail:"1.5km leve"},{label:"Intervalos",detail:"5x800m pace 5k, 2min descanso"},{label:"Desaquecimento",detail:"1km leve + alongamento"}]},
+    { id:"5s", day:"Sábado", date:"25/07", type:"Trail", title:"Trail Longo", distance:14, elevation:620, pace:"7'35\"", icon:"⛰️", color:"#10B981",
+      description:"Quase a distância da prova. Foco em manter pace constante, especialmente na segunda metade.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada"},{label:"Trail",detail:"13km com 620m D+"},{label:"Estratégia",detail:"Saia conservador, acelere nos últimos 3km"}]},
+  ]},
+  { week:6, label:"Pico II", phase:"peak", sessions:[
+    { id:"6t", day:"Terça", date:"28/07", type:"Rua", title:"Tempo Run Longo", distance:9, elevation:0, pace:"5'55\"", icon:"💪", color:"#8B5CF6",
+      description:"Treino de qualidade no pico do volume. Mentalize a prova enquanto corre.",
+      steps:[{label:"Aquecimento",detail:"1.5km leve"},{label:"Tempo",detail:"6km a ritmo de 10k de rua"},{label:"Desaquecimento",detail:"1.5km leve + alongamento"}]},
+    { id:"6s", day:"Sábado", date:"01/08", type:"Trail", title:"Simulação ⭐", distance:15, elevation:750, pace:"7'45\"", icon:"🏆", color:"#F59E0B",
+      description:"SIMULAÇÃO COMPLETA! Mesmo equipamento, tênis, mochila e nutrição do dia da prova. Anote tudo.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada — igual à prova"},{label:"Simulação",detail:"15km com 750m D+ — pace de evento"},{label:"Nutrição",detail:"Replique exatamente o que fará no dia"}]},
+  ]},
+  { week:7, label:"Manutenção", phase:"peak", sessions:[
+    { id:"7t", day:"Terça", date:"04/08", type:"Rua", title:"Fartlek", distance:7, elevation:0, pace:"6'00\"", icon:"🔥", color:"#EF4444",
+      description:"Manutenção da velocidade sem acumular fadiga adicional.",
+      steps:[{label:"Aquecimento",detail:"1.5km leve"},{label:"Fartlek",detail:"5km: 3min rápido / 2min leve"},{label:"Desaquecimento",detail:"500m leve"}]},
+    { id:"7s", day:"Sábado", date:"08/08", type:"Trail", title:"Trail Longo", distance:13, elevation:580, pace:"7'30\"", icon:"⛰️", color:"#10B981",
+      description:"Volume ligeiramente reduzido. Foco em técnica de descida e economia nas subidas.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada"},{label:"Trail",detail:"12km com 580m D+"},{label:"Foco",detail:"Descidas controladas — ponto crítico da prova"}]},
+  ]},
+  { week:8, label:"Redução", phase:"taper", sessions:[
+    { id:"8t", day:"Terça", date:"11/08", type:"Rua", title:"Corrida Leve", distance:6, elevation:0, pace:"6'30\"", icon:"🌊", color:"#3B82F6",
+      description:"Início do taper. Volume cai, qualidade se mantém. Confie no treinamento acumulado.",
+      steps:[{label:"Corrida",detail:"5km pace confortável"},{label:"Strides",detail:"4x80m aceleradas suaves"},{label:"Descanso",detail:"Priorize o sono esta semana"}]},
+    { id:"8s", day:"Sábado", date:"15/08", type:"Trail", title:"Trail Moderado", distance:11, elevation:420, pace:"7'15\"", icon:"⛰️", color:"#10B981",
+      description:"Volume reduzindo. Deixe o corpo absorver o treinamento das últimas semanas.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada"},{label:"Trail",detail:"10km com 420m D+, pace tranquilo"},{label:"Recuperação",detail:"Rolinho de espuma + gelo nas pernas"}]},
+  ]},
+  { week:9, label:"Taper", phase:"taper", sessions:[
+    { id:"9t", day:"Terça", date:"18/08", type:"Rua", title:"Corrida Leve", distance:5, elevation:0, pace:"6'30\"", icon:"🌊", color:"#3B82F6",
+      description:"Pernas frescas. Não force. O trabalho já foi feito — agora é colher.",
+      steps:[{label:"Corrida",detail:"4km pace fácil"},{label:"Strides",detail:"4x100m suaves, recuperação total"},{label:"Mental",detail:"Visualize a prova — sinta confiança"}]},
+    { id:"9s", day:"Sábado", date:"22/08", type:"Trail", title:"Trail Curto", distance:8, elevation:260, pace:"7'00\"", icon:"⛰️", color:"#10B981",
+      description:"Último trail de qualidade antes da prova. Mantenha ritmo, reduza esforço.",
+      steps:[{label:"Aquecimento",detail:"1km caminhada"},{label:"Trail",detail:"7km com 260m D+, pace tranquilo"},{label:"Recuperação",detail:"Alongamento completo 20min"}]},
+  ]},
+  { week:10, label:"Pré-Prova", phase:"race", sessions:[
+    { id:"10t", day:"Terça", date:"25/08", type:"Rua", title:"Ativação + Strides", distance:4, elevation:0, pace:"6'00\"", icon:"✨", color:"#3B82F6",
+      description:"Mantém o corpo ativo sem gerar fadiga. Pernas descansadas para o grande dia.",
+      steps:[{label:"Corrida",detail:"3km pace fácil"},{label:"Strides",detail:"4x100m com recuperação completa"},{label:"Descanso",detail:"Dorme cedo, beba bastante água"}]},
+    { id:"10r", day:"Domingo", date:"06/09", type:"Trail", title:"🏅 PROVA!", distance:15, elevation:840, pace:"—", icon:"🏆", color:"#F59E0B",
+      description:"Dia da prova! Você está preparado. Chegue alimentado, hidratado e confiante.",
+      steps:[{label:"Manhã",detail:"Café leve 2h antes da largada"},{label:"Aquecimento",detail:"10min caminhada antes de largar"},{label:"Estratégia",detail:"Conservador nas subidas — solte nas descidas"}]},
+  ]},
+];
+
+const phaseColors = { base:"#3B82F6", build:"#F59E0B", peak:"#EF4444", taper:"#10B981", race:"#F59E0B" };
+const phaseLabels = { base:"Base", build:"Volume", peak:"Pico", taper:"Taper", race:"Prova" };
+
+function App() {
+  const [activeWeek, setActiveWeek] = useState(0);
+  const [expanded, setExpanded] = useState(null);
+  const [checks, setChecks] = useState({ "1t": true });
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) setChecks({ "1t": true, ...JSON.parse(saved) });
+    } catch {}
+  }, []);
+
+  const toggleCheck = (id, isLocked) => {
+    if (isLocked) return;
+    const next = { ...checks, [id]: !checks[id] };
+    setChecks(next);
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+  };
+
+  const totalSessions = plan.reduce((a, w) => a + w.sessions.length, 0);
+  const done = Object.values(checks).filter(Boolean).length;
+  const pct = Math.round((done / totalSessions) * 100);
+  const week = plan[activeWeek];
+
+  return (
+    <div style={{fontFamily:"-apple-system,sans-serif",background:"#0F1117",minHeight:"100vh",color:"#fff",maxWidth:480,margin:"0 auto",paddingBottom:48}}>
+
+      {/* Header */}
+      <div style={{background:"linear-gradient(160deg,#0d1f0d 0%,#1a1a2e 100%)",padding:"32px 24px 20px",borderBottom:"1px solid #1e2e1e"}}>
+        <div style={{fontSize:11,color:"#4ade80",fontWeight:700,letterSpacing:2,textTransform:"uppercase",marginBottom:6}}>Trail Run · 06 Set 2026</div>
+        <h1 style={{fontSize:26,fontWeight:800,margin:"0 0 4px",lineHeight:1.2}}>15km · <span style={{color:"#4ade80"}}>840m D+</span></h1>
+        <p style={{margin:"0 0 18px",fontSize:13,color:"#6b7280"}}>10 semanas · Jerson Viana · Campo Largo, PR</p>
+        <div style={{background:"#1a1f1a",borderRadius:12,padding:"14px 16px"}}>
+          <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:8}}>
+            <span style={{fontSize:12,color:"#9ca3af"}}>{done}/{totalSessions} treinos concluídos</span>
+            <span style={{fontSize:14,fontWeight:800,color:"#4ade80"}}>{pct}%</span>
+          </div>
+          <div style={{height:6,background:"#2d3748",borderRadius:99}}>
+            <div style={{height:"100%",width:`${pct}%`,background:"linear-gradient(90deg,#4ade80,#22c55e)",borderRadius:99,transition:"width 0.4s"}}/>
+          </div>
+        </div>
+      </div>
+
+      {/* Phase legend */}
+      <div style={{padding:"14px 24px 0",display:"flex",gap:8,overflowX:"auto"}}>
+        {Object.entries(phaseLabels).map(([k,v]) => (
+          <div key={k} style={{flexShrink:0,display:"flex",alignItems:"center",gap:5,background:"#161b16",borderRadius:20,padding:"4px 10px"}}>
+            <div style={{width:7,height:7,borderRadius:"50%",background:phaseColors[k]}}/>
+            <span style={{fontSize:11,color:"#6b7280",fontWeight:600}}>{v}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* Week selector */}
+      <div style={{padding:"16px 24px 0"}}>
+        <div style={{fontSize:11,color:"#4b5563",fontWeight:700,letterSpacing:1.5,textTransform:"uppercase",marginBottom:10}}>Semanas</div>
+        <div style={{display:"flex",gap:7,overflowX:"auto",paddingBottom:4}}>
+          {plan.map((w,i) => {
+            const allDone = w.sessions.every(s => checks[s.id]);
+            const someDone = w.sessions.some(s => checks[s.id]);
+            const isActive = activeWeek === i;
+            return (
+              <button key={i} onClick={() => { setActiveWeek(i); setExpanded(null); }} style={{
+                flexShrink:0,position:"relative",
+                background:isActive ? phaseColors[w.phase] : "#161b16",
+                color:isActive ? "#0F1117" : "#9ca3af",
+                border:`1.5px solid ${isActive ? phaseColors[w.phase] : someDone ? "#2d4a2d" : "#1f2d1f"}`,
+                borderRadius:12,padding:"8px 13px",fontSize:13,fontWeight:700,transition:"all 0.2s",
+              }}>
+                S{i+1}
+                {allDone && <span style={{position:"absolute",top:-5,right:-5,fontSize:12}}>✅</span>}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Week header */}
+      <div style={{padding:"16px 24px 0"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10}}>
+          <span style={{fontSize:20,fontWeight:800}}>Semana {week.week}</span>
+          <span style={{background:`${phaseColors[week.phase]}22`,color:phaseColors[week.phase],fontSize:11,fontWeight:700,padding:"3px 10px",borderRadius:20,textTransform:"uppercase",letterSpacing:1}}>
+            {phaseLabels[week.phase]}
+          </span>
+          <span style={{fontSize:11,color:"#4b5563",marginLeft:"auto"}}>{week.label}</span>
+        </div>
+      </div>
+
+      {/* Sessions */}
+      <div style={{padding:"14px 24px 0",display:"flex",flexDirection:"column",gap:12}}>
+        {week.sessions.map((session) => {
+          const isChecked = !!checks[session.id];
+          const isLocked = !!session.done_auto;
+          const isExp = expanded === session.id;
+          return (
+            <div key={session.id}>
+              <div style={{
+                background:isChecked ? "#0d1a0d" : "#161b16",
+                border:`1.5px solid ${isLocked?"#22c55e55":isChecked?"#2d4a2d":isExp?session.color:"#1f2d1f"}`,
+                borderRadius:isExp?"16px 16px 0 0":16,
+                opacity:isChecked&&!isLocked?0.72:1,
+                transition:"all 0.2s",overflow:"hidden",
+              }}>
+                <div style={{display:"flex",alignItems:"center",padding:"14px 16px",gap:12}}>
+                  <button onClick={() => toggleCheck(session.id, isLocked)} style={{
+                    flexShrink:0,width:28,height:28,borderRadius:8,
+                    background:isChecked?"#22c55e":"#1f2d1f",
+                    border:`2px solid ${isChecked?"#22c55e":"#374151"}`,
+                    cursor:isLocked?"default":"pointer",
+                    display:"flex",alignItems:"center",justifyContent:"center",transition:"all 0.2s",
+                  }}>
+                    {isChecked && <span style={{fontSize:14,color:"#0F1117"}}>✓</span>}
+                  </button>
+                  <div style={{width:40,height:40,borderRadius:10,background:`${session.color}22`,display:"flex",alignItems:"center",justifyContent:"center",fontSize:20,flexShrink:0}}>
+                    {session.icon}
+                  </div>
+                  <div style={{flex:1,minWidth:0}} onClick={() => setExpanded(isExp?null:session.id)}>
+                    <div style={{fontSize:10,color:"#6b7280",fontWeight:600,textTransform:"uppercase",letterSpacing:1}}>
+                      {session.day} {session.date} · <span style={{color:session.color}}>{session.type}</span>
+                      {isLocked && <span style={{marginLeft:6,color:"#22c55e"}}>· Strava ✓</span>}
+                    </div>
+                    <div style={{fontSize:15,fontWeight:700,color:isChecked?"#6b7280":"#fff",marginTop:1,textDecoration:isChecked&&!isLocked?"line-through":"none"}}>
+                      {session.title}
+                    </div>
+                  </div>
+                  <div style={{textAlign:"right",flexShrink:0}} onClick={() => setExpanded(isExp?null:session.id)}>
+                    <div style={{fontSize:17,fontWeight:800,color:isChecked?"#4b5563":session.color}}>{session.distance}km</div>
+                    {session.elevation > 0 && <div style={{fontSize:10,color:"#4b5563"}}>↑{session.elevation}m</div>}
+                  </div>
+                  <div onClick={() => setExpanded(isExp?null:session.id)} style={{cursor:"pointer",color:"#4b5563",fontSize:12,transition:"transform 0.2s",transform:isExp?"rotate(180deg)":"rotate(0deg)"}}>▼</div>
+                </div>
+                <div onClick={() => setExpanded(isExp?null:session.id)} style={{display:"flex",borderTop:"1px solid #1f2d1f",cursor:"pointer"}}>
+                  {[
+                    {label:"Distância",value:`${session.distance}km`},
+                    {label:"Pace",value:`${session.pace}/km`},
+                    session.elevation>0?{label:"Elevação",value:`+${session.elevation}m`}:{label:"Tipo",value:"Asfalto"},
+                  ].map((stat,j) => (
+                    <div key={j} style={{flex:1,padding:"10px 16px",borderRight:j<2?"1px solid #1f2d1f":"none"}}>
+                      <div style={{fontSize:13,fontWeight:700,color:"#d1d5db"}}>{stat.value}</div>
+                      <div style={{fontSize:10,color:"#4b5563",textTransform:"uppercase",letterSpacing:0.8,marginTop:1}}>{stat.label}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              {isExp && (
+                <div style={{background:"#0d120d",border:`1.5px solid ${session.color}33`,borderTop:"none",borderRadius:"0 0 16px 16px",padding:"16px 20px"}}>
+                  <p style={{fontSize:13,color:"#9ca3af",margin:"0 0 14px",lineHeight:1.6}}>{session.description}</p>
+                  <div style={{fontSize:10,color:"#4b5563",fontWeight:700,textTransform:"uppercase",letterSpacing:1.2,marginBottom:10}}>
+                    {isLocked?"Resultado do Strava":"Estrutura do treino"}
+                  </div>
+                  {session.steps.map((step,j) => (
+                    <div key={j} style={{display:"flex",gap:12,marginBottom:10,alignItems:"flex-start"}}>
+                      <div style={{width:22,height:22,borderRadius:"50%",background:`${session.color}22`,color:session.color,fontSize:10,fontWeight:800,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,marginTop:1}}>
+                        {isLocked?"★":j+1}
+                      </div>
+                      <div>
+                        <div style={{fontSize:13,fontWeight:700,color:"#e5e7eb"}}>{step.label}</div>
+                        <div style={{fontSize:12,color:"#6b7280",marginTop:2}}>{step.detail}</div>
+                      </div>
+                    </div>
+                  ))}
+                  {!isLocked && (
+                    <button onClick={() => toggleCheck(session.id,false)} style={{
+                      width:"100%",marginTop:6,padding:"10px",borderRadius:10,border:"none",cursor:"pointer",
+                      background:isChecked?"#1f2d1f":session.color,
+                      color:isChecked?"#6b7280":"#0F1117",
+                      fontWeight:700,fontSize:13,transition:"all 0.2s",
+                    }}>
+                      {isChecked?"✓ Treino concluído":"Marcar como concluído"}
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Race card */}
+      <div style={{margin:"24px 24px 0",background:"linear-gradient(135deg,#1a1000,#2a1800)",border:"1.5px solid #F59E0B44",borderRadius:16,padding:"18px 20px"}}>
+        <div style={{fontSize:11,color:"#F59E0B",fontWeight:700,textTransform:"uppercase",letterSpacing:1.5,marginBottom:6}}>🏁 Prova Alvo</div>
+        <div style={{fontSize:22,fontWeight:800}}>Trail 15km · 840m D+</div>
+        <div style={{fontSize:13,color:"#9ca3af",marginTop:4}}>06 de Setembro de 2026</div>
+        <div style={{display:"flex",gap:20,marginTop:14}}>
+          {[{v:"15km",l:"Distância"},{v:"840m",l:"Elevação"},{v:`${pct}%`,l:"Preparação"}].map(s => (
+            <div key={s.l}>
+              <div style={{fontSize:18,fontWeight:800,color:"#F59E0B"}}>{s.v}</div>
+              <div style={{fontSize:10,color:"#6b7280",textTransform:"uppercase",letterSpacing:0.8}}>{s.l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div style={{textAlign:"center",marginTop:24,fontSize:11,color:"#374151"}}>Jerson Viana · Campo Largo, PR</div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("app")).render(<App/>);
+</script>
+</body>
+</html>
